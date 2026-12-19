@@ -1,0 +1,1966 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VitalAI — Smart Health Screening & Fitness Companion</title>
+  <meta name="description" content="AI-assisted health screening, clinical triage, accurate fitness calculators, daily wellness tracker, guided breathing, and HIIT timer." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              400: '#34d399',
+              500: '#10b981',
+              600: '#059669',
+            },
+            accent: {
+              400: '#22d3ee',
+              500: '#06b6d4',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --bg-gradient-dark: radial-gradient(circle at 12% 10%, rgba(16,185,129,0.16), transparent 38%),
+                          radial-gradient(circle at 88% 12%, rgba(6,182,212,0.14), transparent 36%),
+                          linear-gradient(160deg, #070b14 0%, #0b1220 55%, #09131c 100%);
+      --bg-gradient-light: radial-gradient(circle at 10% 10%, rgba(16,185,129,0.12), transparent 38%),
+                           radial-gradient(circle at 90% 10%, rgba(6,182,212,0.12), transparent 36%),
+                           linear-gradient(160deg, #f8fafc 0%, #f1f5f9 55%, #ecfeff 100%);
+      --bg-ocean: radial-gradient(circle at 15% 15%, rgba(6,182,212,0.28), transparent 42%),
+                  radial-gradient(circle at 85% 20%, rgba(59,130,246,0.24), transparent 40%),
+                  linear-gradient(160deg, #041c2c 0%, #062f4f 52%, #0a4d68 100%);
+      --bg-mint: radial-gradient(circle at 12% 12%, rgba(16,185,129,0.22), transparent 40%),
+                 radial-gradient(circle at 88% 18%, rgba(45,212,191,0.22), transparent 38%),
+                 linear-gradient(160deg, #ecfdf5 0%, #d1fae5 50%, #e0f2fe 100%);
+      --bg-sunset: radial-gradient(circle at 10% 15%, rgba(251,146,60,0.26), transparent 42%),
+                   radial-gradient(circle at 90% 15%, rgba(244,63,94,0.22), transparent 40%),
+                   linear-gradient(160deg, #fff7ed 0%, #ffedd5 45%, #fce7f3 100%);
+      --bg-tv: linear-gradient(180deg, #000000 0%, #09090b 100%);
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-size: clamp(14px, 0.35vw + 13px, 19px); /* Scales smoothly from Phone to 4K/TV */
+    }
+
+    body {
+      background: var(--bg-gradient-light);
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background 0.5s ease, color 0.3s ease;
+    }
+
+    html.dark body {
+      background: var(--bg-gradient-dark);
+    }
+
+    body[data-theme="ocean"] { background: var(--bg-ocean) !important; color: #f8fafc; }
+    body[data-theme="mint"] { background: var(--bg-mint) !important; color: #0f172a; }
+    body[data-theme="sunset"] { background: var(--bg-sunset) !important; color: #1e293b; }
+    body[data-theme="midnight"] { background: var(--bg-gradient-dark) !important; color: #f8fafc; }
+    body[data-theme="tv"] { background: var(--bg-tv) !important; color: #ffffff; font-size: 1.06em; }
+
+    /* Smart TV & Keyboard accessibility focus rings */
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
+      outline: 3px solid #22d3ee;
+      outline-offset: 2px;
+    }
+
+    body[data-theme="tv"] button:focus-visible,
+    body[data-theme="tv"] a:focus-visible {
+      outline: 4px solid #facc15;
+      outline-offset: 3px;
+    }
+
+    .glass {
+      background: rgba(255, 255, 255, 0.8);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+
+    html.dark .glass {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    body[data-theme="tv"] .glass {
+      background: #111827 !important;
+      border: 2px solid #facc15 !important;
+    }
+
+    /* Animated sparkle for brushing timer */
+    @keyframes pulseSparkle {
+      0%, 100% { transform: scale(1); filter: drop-shadow(0 0 8px rgba(34,211,238,0.5)); }
+      50% { transform: scale(1.12); filter: drop-shadow(0 0 18px rgba(52,211,153,0.9)); }
+    }
+    .sparkle-anim {
+      animation: pulseSparkle 1.4s ease-in-out infinite;
+    }
+
+    /* Smooth tab panel fade */
+    .tab-panel {
+      animation: fadeIn 0.28s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Animated health score ring */
+    .score-ring {
+      transition: stroke-dashoffset 0.9s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.4s ease;
+    }
+
+    /* Breathing circle animation */
+    #breathCircle {
+      transition: transform 1s ease-in-out, box-shadow 1s ease-in-out, background 0.6s ease;
+    }
+
+    /* Toast slide-in */
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(20px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .toast-item {
+      animation: toastIn 0.25s ease-out;
+    }
+
+    /* Clean Print Layout for Medical Screening Report */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+      header, nav, .no-print, #toastContainer, #sosModal {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      .glass {
+        background: #fff !important;
+        border: 1px solid #cbd5e1 !important;
+        box-shadow: none !important;
+      }
+      .tab-panel { display: none !important; }
+      #tab-screening { display: block !important; }
+    }
+  </style>
+</head>
+<body class="text-slate-900 dark:text-slate-100 antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="sticky top-0 z-40 glass border-b border-slate-200/70 dark:border-slate-800/80">
+    <div class="w-full max-w-[1600px] mx-auto px-3 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
+      <!-- Brand -->
+      <button onclick="switchTab('dashboard')" class="flex items-center gap-2.5 text-left group rounded-xl p-1" aria-label="Go to VitalAI Home">
+        <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center shadow-lg shadow-emerald-500/25 group-hover:scale-105 transition">
+          <svg class="w-6 h-6 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12h4l2-5 4 10 2-5h6"/>
+          </svg>
+        </div>
+        <div>
+          <div class="font-extrabold text-lg sm:text-xl leading-none tracking-tight">Vital<span class="text-emerald-500 dark:text-emerald-400">AI</span></div>
+          <div class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium">Health Screening & Fitness</div>
+        </div>
+      </button>
+
+      <!-- Desktop/TV Nav Links -->
+      <nav class="hidden lg:flex items-center gap-1.5" aria-label="Primary Navigation">
+        <button data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-btn px-3.5 py-2 rounded-xl text-sm font-semibold transition">Home</button>
+        <button data-tab="screening" onclick="switchTab('screening')" class="nav-btn px-3.5 py-2 rounded-xl text-sm font-semibold transition">AI Screening</button>
+        <button data-tab="calculators" onclick="switchTab('calculators')" class="nav-btn px-3.5 py-2 rounded-xl text-sm font-semibold transition">Calculators</button>
+        <button data-tab="tracker" onclick="switchTab('tracker')" class="nav-btn px-3.5 py-2 rounded-xl text-sm font-semibold transition">Wellness</button>
+        <button data-tab="kids" onclick="switchTab('kids')" class="nav-btn px-3.5 py-2 rounded-xl text-sm font-semibold transition">Child Care</button>
+        <button data-tab="chatbot" onclick="switchTab('chatbot')" class="nav-btn px-3.5 py-2 rounded-xl text-sm font-semibold transition">AI Chatbot</button>
+        <button data-tab="timers" onclick="switchTab('timers')" class="nav-btn px-3.5 py-2 rounded-xl text-sm font-semibold transition">Timers</button>
+        <button data-tab="sos" onclick="switchTab('sos')" class="nav-btn px-3.5 py-2 rounded-xl text-sm font-semibold transition text-rose-500">SOS Hub</button>
+        <button data-tab="quiz" onclick="switchTab('quiz')" class="nav-btn px-3.5 py-2 rounded-xl text-sm font-semibold transition">Quiz</button>
+      </nav>
+
+      <!-- Right Actions -->
+      <div class="flex items-center gap-2">
+        <button onclick="openSosModal()" class="px-3 sm:px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs sm:text-sm font-bold shadow-lg shadow-rose-600/25 flex items-center gap-1.5 transition active:scale-95">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+          <span>SOS</span>
+        </button>
+
+        <button id="themeToggle" onclick="toggleTheme()" class="p-2.5 rounded-xl glass hover:bg-slate-200/70 dark:hover:bg-slate-800 transition" title="Toggle Dark/Light Mode" aria-label="Toggle Theme">
+          <svg id="iconSun" class="w-5 h-5 text-amber-400 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+          <svg id="iconMoon" class="w-5 h-5 text-slate-700 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile / Tablet Scrollable Nav -->
+    <div class="lg:hidden overflow-x-auto no-scrollbar border-t border-slate-200/60 dark:border-slate-800/70 px-3 py-2 flex items-center gap-1.5">
+      <button data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-btn shrink-0 px-3 py-2 rounded-xl text-xs font-semibold transition">Home</button>
+      <button data-tab="screening" onclick="switchTab('screening')" class="nav-btn shrink-0 px-3 py-2 rounded-xl text-xs font-semibold transition">AI Screening</button>
+      <button data-tab="calculators" onclick="switchTab('calculators')" class="nav-btn shrink-0 px-3 py-2 rounded-xl text-xs font-semibold transition">Calculators</button>
+      <button data-tab="tracker" onclick="switchTab('tracker')" class="nav-btn shrink-0 px-3 py-2 rounded-xl text-xs font-semibold transition">Wellness</button>
+      <button data-tab="kids" onclick="switchTab('kids')" class="nav-btn shrink-0 px-3 py-2 rounded-xl text-xs font-semibold transition">Child Care</button>
+      <button data-tab="chatbot" onclick="switchTab('chatbot')" class="nav-btn shrink-0 px-3 py-2 rounded-xl text-xs font-semibold transition">AI Chatbot</button>
+      <button data-tab="timers" onclick="switchTab('timers')" class="nav-btn shrink-0 px-3 py-2 rounded-xl text-xs font-semibold transition">Timers</button>
+      <button data-tab="sos" onclick="switchTab('sos')" class="nav-btn shrink-0 px-3 py-2 rounded-xl text-xs font-semibold transition text-rose-500">SOS Hub</button>
+      <button data-tab="quiz" onclick="switchTab('quiz')" class="nav-btn shrink-0 px-3 py-2 rounded-xl text-xs font-semibold transition">Quiz</button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT CONTAINER -->
+  <main class="w-full max-w-[1600px] mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8 pb-20">
+
+    <!-- Floating Vibrant Theme Switcher Strip -->
+    <div class="no-print mb-4 flex flex-wrap items-center justify-between gap-2 glass rounded-2xl px-3.5 py-2.5">
+      <div class="text-xs font-bold flex items-center gap-2">
+        <span>🎨</span>
+        <span>Theme Palette:</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button onclick="setAppTheme('ocean')" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-cyan-500/20 hover:bg-cyan-500/35 text-cyan-700 dark:text-cyan-200 transition">Ocean Wellness</button>
+        <button onclick="setAppTheme('mint')" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-800 dark:text-emerald-200 transition">Mint Calm</button>
+        <button onclick="setAppTheme('sunset')" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-orange-500/20 hover:bg-orange-500/35 text-orange-800 dark:text-orange-200 transition">Sunset Energy</button>
+        <button onclick="setAppTheme('midnight')" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white transition">Midnight Dark</button>
+        <button onclick="setAppTheme('tv')" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-yellow-400 hover:bg-yellow-300 text-black transition">High-Contrast TV</button>
+      </div>
+    </div>
+
+    <!-- Personal Welcome Banner -->
+    <div class="no-print mb-5 glass rounded-3xl p-4 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 border-emerald-500/25">
+      <div class="space-y-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 id="welcomeGreeting" class="text-xl sm:text-2xl font-extrabold tracking-tight">Welcome, Friend!</h2>
+          <button onclick="promptUserName()" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold transition">Edit Name</button>
+        </div>
+        <p id="welcomeDate" class="text-xs font-semibold text-slate-500 dark:text-slate-400"></p>
+        <p id="welcomeQuote" class="text-xs sm:text-sm italic text-emerald-700 dark:text-emerald-300 font-medium"></p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button onclick="speakWelcome()" class="px-3.5 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-800 dark:text-cyan-200 text-xs font-bold flex items-center gap-1.5 transition">
+          🔊 Voice Welcome
+        </button>
+        <button onclick="switchTab('chatbot')" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold transition">
+          Ask VitalAI Bot
+        </button>
+      </div>
+    </div>
+
+    <!-- Medical Disclaimer Banner -->
+    <div class="no-print mb-6 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 flex items-start gap-3">
+      <svg class="w-5 h-5 text-amber-500 dark:text-amber-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+      <p class="text-xs sm:text-sm text-amber-900 dark:text-amber-200 leading-relaxed">
+        <strong>Medical Disclaimer:</strong> VitalAI is an educational health screening & fitness companion built for the Ignite AI Buildathon (IAIB). It does <strong>not</strong> provide a medical diagnosis. In an emergency, call <strong>108 / 112 (India)</strong> or <strong>911</strong> immediately.
+      </p>
+    </div>
+
+    <!-- ===================================================== -->
+    <!-- TAB 1: DASHBOARD / HOME                               -->
+    <!-- ===================================================== -->
+    <section id="tab-dashboard" class="tab-panel space-y-6">
+      <!-- Hero Grid -->
+      <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+        <!-- Welcome Card -->
+        <div class="xl:col-span-2 glass rounded-3xl p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden">
+          <div class="absolute -right-12 -top-12 w-56 h-56 rounded-full bg-emerald-500/15 blur-3xl pointer-events-none"></div>
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs font-bold mb-4">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              IAIB Live Demo Ready • All Systems Active
+            </span>
+            <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight">
+              Your Smart <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-500 to-cyan-500">Health Screening</span> & Fitness Companion
+            </h1>
+            <p class="mt-3 text-slate-600 dark:text-slate-300 text-sm sm:text-base max-w-2xl leading-relaxed">
+              Run clinical-grade symptom triage, calculate accurate BMI / BMR / TDEE / Macros, track daily hydration and habits, and follow guided breathing or HIIT workouts — designed seamlessly for Phone, Tablet, Desktop, and Smart TV.
+            </p>
+          </div>
+          <div class="mt-6 flex flex-wrap gap-3">
+            <button onclick="switchTab('screening')" class="px-5 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-bold text-sm shadow-lg shadow-emerald-500/25 transition active:scale-95">
+              Start AI Health Screening →
+            </button>
+            <button onclick="switchTab('calculators')" class="px-5 py-3 rounded-2xl glass hover:bg-slate-200/70 dark:hover:bg-slate-800 font-semibold text-sm transition">
+              Fitness Calculators
+            </button>
+            <button onclick="switchTab('timers')" class="px-5 py-3 rounded-2xl glass hover:bg-slate-200/70 dark:hover:bg-slate-800 font-semibold text-sm transition">
+              4-7-8 Breathing Timer
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Health Score Ring Card -->
+        <div class="glass rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center text-center">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">Live Daily Wellness Score</h2>
+          <div class="relative w-44 h-44 sm:w-48 sm:h-48 flex items-center justify-center">
+            <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120">
+              <circle cx="60" cy="60" r="50" fill="none" stroke="currentColor" stroke-width="10" class="text-slate-200 dark:text-slate-800"/>
+              <circle id="dashboardScoreRing" cx="60" cy="60" r="50" fill="none" stroke="#10b981" stroke-width="10" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16" class="score-ring"/>
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center">
+              <span id="dashboardScoreNum" class="text-4xl sm:text-5xl font-extrabold">--</span>
+              <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">out of 100</span>
+            </div>
+          </div>
+          <p id="dashboardScoreLabel" class="mt-3 text-sm font-semibold text-emerald-600 dark:text-emerald-400">Update your tracker or run a screening!</p>
+          <button onclick="switchTab('tracker')" class="mt-4 text-xs font-bold text-cyan-600 dark:text-cyan-400 hover:underline">Boost Score in Wellness Tracker →</button>
+        </div>
+      </div>
+
+      <!-- Summary Stat Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="glass rounded-2xl p-4 sm:p-5">
+          <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">Hydration Today</div>
+          <div id="dashWater" class="mt-1 text-2xl sm:text-3xl font-extrabold text-cyan-500">0 ml</div>
+          <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">Goal: <span id="dashWaterGoal">2500</span> ml</div>
+        </div>
+        <div class="glass rounded-2xl p-4 sm:p-5">
+          <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">Daily Habits Done</div>
+          <div id="dashHabits" class="mt-1 text-2xl sm:text-3xl font-extrabold text-emerald-500">0 / 5</div>
+          <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">Streak: <span id="dashStreak">0</span> days</div>
+        </div>
+        <div class="glass rounded-2xl p-4 sm:p-5">
+          <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">Last Screening</div>
+          <div id="dashTriage" class="mt-1 text-lg sm:text-2xl font-extrabold text-slate-700 dark:text-slate-200">Not Run</div>
+          <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">Click AI Screening to check</div>
+        </div>
+        <div class="glass rounded-2xl p-4 sm:p-5">
+          <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">Quiz Best Score</div>
+          <div id="dashQuiz" class="mt-1 text-2xl sm:text-3xl font-extrabold text-purple-500">0 / 5</div>
+          <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">Earn the Health Pro badge</div>
+        </div>
+      </div>
+
+      <!-- Quick Action Feature Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <button onclick="switchTab('screening')" class="glass rounded-2xl p-5 text-left hover:border-emerald-400/50 transition group">
+          <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center mb-3 group-hover:scale-110 transition">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+          </div>
+          <h3 class="font-bold text-base">Clinical Triage & Vitals</h3>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">Red-flag detection for SpO2, BP, fever, chest pain, plus printable & voice-readout reports.</p>
+        </button>
+
+        <button onclick="switchTab('calculators')" class="glass rounded-2xl p-5 text-left hover:border-cyan-400/50 transition group">
+          <div class="w-10 h-10 rounded-xl bg-cyan-500/15 text-cyan-500 flex items-center justify-center mb-3 group-hover:scale-110 transition">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+          </div>
+          <h3 class="font-bold text-base">Accurate Body Calculators</h3>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">BMI (Metric/Imperial), Mifflin-St Jeor BMR & TDEE, Devine Ideal Weight & Macro split.</p>
+        </button>
+
+        <button onclick="switchTab('quiz')" class="glass rounded-2xl p-5 text-left hover:border-purple-400/50 transition group">
+          <div class="w-10 h-10 rounded-xl bg-purple-500/15 text-purple-500 flex items-center justify-center mb-3 group-hover:scale-110 transition">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+          </div>
+          <h3 class="font-bold text-base">Interactive Health Quiz</h3>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">Test your medical & fitness IQ with 5 evidence-based questions and instant explanations.</p>
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- TAB 2: AI HEALTH SCREENING & TRIAGE                   -->
+    <!-- ===================================================== -->
+    <section id="tab-screening" class="tab-panel hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold">AI Health Screening & Triage</h2>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Enter vitals and symptoms for instant clinical-rule priority assessment.</p>
+        </div>
+        <div class="no-print flex flex-wrap gap-2">
+          <button onclick="loadDemoScreening('healthy')" class="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-xs font-bold transition">
+            Load Demo Healthy
+          </button>
+          <button onclick="loadDemoScreening('high')" class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-700 dark:text-rose-300 text-xs font-bold transition">
+            Load Demo High-Risk
+          </button>
+          <button onclick="resetScreening()" class="px-3.5 py-2 rounded-xl glass hover:bg-slate-200/70 dark:hover:bg-slate-800 text-xs font-semibold transition">
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Form -->
+        <form id="screeningForm" onsubmit="runScreening(event)" class="lg:col-span-7 glass rounded-3xl p-5 sm:p-7 space-y-5">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1.5">Age (years)</label>
+              <input id="scrAge" type="number" min="1" max="120" value="25" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm font-semibold"/>
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1.5">Biological Sex</label>
+              <select id="scrSex" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm font-semibold">
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+                <option value="other">Prefer not to say</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1.5">Symptom Duration</label>
+              <select id="scrDuration" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm font-semibold">
+                <option value="0">&lt; 24 hours</option>
+                <option value="1">1–3 days</option>
+                <option value="2">4–7 days</option>
+                <option value="3">&gt; 1 week</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Vitals -->
+          <div class="pt-2 border-t border-slate-200 dark:border-slate-800">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-bold">Vital Signs</h3>
+              <button type="button" onclick="toggleTempUnit()" id="tempUnitBtn" class="px-2.5 py-1 rounded-lg bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 text-xs font-bold">Unit: °C (Switch to °F)</button>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Temp (<span id="tempUnitLabel">°C</span>)</label>
+                <input id="scrTemp" type="number" step="0.1" value="36.8" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm font-semibold"/>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Heart Rate (BPM)</label>
+                <input id="scrHr" type="number" min="30" max="220" value="72" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm font-semibold"/>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">BP Sys / Dia</label>
+                <div class="flex gap-1.5">
+                  <input id="scrSys" type="number" min="60" max="260" value="118" placeholder="120" class="w-1/2 px-2 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm font-semibold"/>
+                  <input id="scrDia" type="number" min="40" max="160" value="78" placeholder="80" class="w-1/2 px-2 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm font-semibold"/>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">SpO2 (%)</label>
+                <input id="scrSpo2" type="number" min="60" max="100" value="98" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm font-semibold"/>
+              </div>
+            </div>
+          </div>
+
+          <!-- Symptoms Checklist -->
+          <div class="pt-2 border-t border-slate-200 dark:border-slate-800">
+            <h3 class="text-sm font-bold mb-3">Select Any Current Symptoms</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5" id="symptomList">
+              <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-900/70 border border-transparent hover:border-rose-400/50 cursor-pointer">
+                <input type="checkbox" value="chest_pain" data-red="true" class="w-4 h-4 accent-rose-500"/>
+                <span class="text-xs sm:text-sm font-medium">Chest pain or pressure <span class="text-rose-500 text-[10px] font-bold">RED FLAG</span></span>
+              </label>
+              <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-900/70 border border-transparent hover:border-rose-400/50 cursor-pointer">
+                <input type="checkbox" value="breathing" data-red="true" class="w-4 h-4 accent-rose-500"/>
+                <span class="text-xs sm:text-sm font-medium">Difficulty breathing <span class="text-rose-500 text-[10px] font-bold">RED FLAG</span></span>
+              </label>
+              <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-900/70 border border-transparent hover:border-rose-400/50 cursor-pointer">
+                <input type="checkbox" value="confusion" data-red="true" class="w-4 h-4 accent-rose-500"/>
+                <span class="text-xs sm:text-sm font-medium">Sudden confusion / fainting <span class="text-rose-500 text-[10px] font-bold">RED FLAG</span></span>
+              </label>
+              <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-900/70 border border-transparent hover:border-amber-400/50 cursor-pointer">
+                <input type="checkbox" value="fever" class="w-4 h-4 accent-amber-500"/>
+                <span class="text-xs sm:text-sm font-medium">Fever or chills</span>
+              </label>
+              <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-900/70 border border-transparent hover:border-amber-400/50 cursor-pointer">
+                <input type="checkbox" value="cough" class="w-4 h-4 accent-amber-500"/>
+                <span class="text-xs sm:text-sm font-medium">Persistent cough / sore throat</span>
+              </label>
+              <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-900/70 border border-transparent hover:border-amber-400/50 cursor-pointer">
+                <input type="checkbox" value="headache" class="w-4 h-4 accent-amber-500"/>
+                <span class="text-xs sm:text-sm font-medium">Headache or body ache</span>
+              </label>
+              <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-900/70 border border-transparent hover:border-amber-400/50 cursor-pointer">
+                <input type="checkbox" value="fatigue" class="w-4 h-4 accent-amber-500"/>
+                <span class="text-xs sm:text-sm font-medium">Unusual fatigue / weakness</span>
+              </label>
+              <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-900/70 border border-transparent hover:border-amber-400/50 cursor-pointer">
+                <input type="checkbox" value="nausea" class="w-4 h-4 accent-amber-500"/>
+                <span class="text-xs sm:text-sm font-medium">Nausea / stomach upset</span>
+              </label>
+            </div>
+          </div>
+
+          <button type="submit" class="no-print w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-extrabold text-sm sm:text-base shadow-lg shadow-emerald-500/25 transition active:scale-[0.99]">
+            Analyze Health Screening
+          </button>
+        </form>
+
+        <!-- Result Card -->
+        <div class="lg:col-span-5 glass rounded-3xl p-5 sm:p-7 flex flex-col justify-between" id="screeningResultCard">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-4">
+              <h3 class="text-base font-extrabold">Screening Summary</h3>
+              <span id="triageBadge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Awaiting Input</span>
+            </div>
+
+            <div id="triageContent" class="space-y-4">
+              <div class="rounded-2xl bg-slate-100/80 dark:bg-slate-900/70 p-4 text-sm text-slate-600 dark:text-slate-400">
+                Fill out your vitals and symptoms on the left and click <strong>Analyze Health Screening</strong> to receive a prioritized triage report, vital checks, and recommended next steps.
+              </div>
+            </div>
+          </div>
+
+          <div class="no-print mt-6 pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap gap-2">
+            <button onclick="speakResult()" class="flex-1 min-w-[120px] py-2.5 px-3 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-700 dark:text-cyan-300 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>
+              Read Aloud
+            </button>
+            <button onclick="downloadScreeningTxt()" class="flex-1 min-w-[120px] py-2.5 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+              Download .TXT
+            </button>
+            <button onclick="window.print()" class="flex-1 min-w-[120px] py-2.5 px-3 rounded-xl glass hover:bg-slate-200/70 dark:hover:bg-slate-800 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+              Print / PDF
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- TAB 3: SMART FITNESS & BODY CALCULATORS               -->
+    <!-- ===================================================== -->
+    <section id="tab-calculators" class="tab-panel hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold">Smart Fitness & Body Calculators</h2>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Clinically validated formulas: WHO BMI, Mifflin-St Jeor BMR/TDEE, Devine Ideal Weight & Hydration.</p>
+        </div>
+        <button onclick="toggleCalcUnit()" id="calcUnitBtn" class="self-start px-4 py-2 rounded-xl bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 text-xs font-bold">
+          Units: Metric (kg / cm)
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Input Panel -->
+        <div class="glass rounded-3xl p-5 sm:p-7 space-y-4">
+          <h3 class="text-base font-bold">Your Body Metrics</h3>
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Age (yrs)</label>
+              <input id="calcAge" type="number" min="10" max="100" value="24" oninput="computeAllCalculators()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm font-semibold"/>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Sex</label>
+              <select id="calcSex" onchange="computeAllCalculators()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm font-semibold">
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Weight (<span id="weightLabel">kg</span>)</label>
+              <input id="calcWeight" type="number" step="0.5" value="70" oninput="computeAllCalculators()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm font-semibold"/>
+            </div>
+            <div id="metricHeightWrap">
+              <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Height (cm)</label>
+              <input id="calcHeightCm" type="number" value="175" oninput="computeAllCalculators()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm font-semibold"/>
+            </div>
+            <div id="imperialHeightWrap" class="hidden">
+              <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Height (ft / in)</label>
+              <div class="flex gap-1.5">
+                <input id="calcFt" type="number" value="5" oninput="computeAllCalculators()" class="w-1/2 px-2 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm font-semibold"/>
+                <input id="calcIn" type="number" value="9" oninput="computeAllCalculators()" class="w-1/2 px-2 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm font-semibold"/>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Activity Level</label>
+              <select id="calcActivity" onchange="computeAllCalculators()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm font-semibold">
+                <option value="1.2">Sedentary (little/no exercise)</option>
+                <option value="1.375">Light (1–3 days/week)</option>
+                <option value="1.55" selected>Moderate (3–5 days/week)</option>
+                <option value="1.725">Very Active (6–7 days/week)</option>
+                <option value="1.9">Athlete (2x daily training)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Daily Exercise (min)</label>
+              <input id="calcExerciseMin" type="number" min="0" max="300" value="30" oninput="computeAllCalculators()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm font-semibold"/>
+            </div>
+          </div>
+        </div>
+
+        <!-- BMI Card -->
+        <div class="glass rounded-3xl p-5 sm:p-7 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between">
+              <h3 class="text-base font-bold">Body Mass Index (BMI)</h3>
+              <span id="bmiBadge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-500/20 text-emerald-600 dark:text-emerald-300">Normal Weight</span>
+            </div>
+            <div class="mt-3 flex items-baseline gap-2">
+              <span id="bmiValue" class="text-5xl font-extrabold">22.9</span>
+              <span class="text-sm text-slate-500 dark:text-slate-400">kg/m²</span>
+            </div>
+            <!-- Gauge bar -->
+            <div class="mt-5">
+              <div class="h-3.5 w-full rounded-full overflow-hidden flex">
+                <div class="bg-sky-400 w-[18%]" title="Underweight <18.5"></div>
+                <div class="bg-emerald-500 w-[27%]" title="Normal 18.5-24.9"></div>
+                <div class="bg-amber-400 w-[25%]" title="Overweight 25-29.9"></div>
+                <div class="bg-rose-500 w-[30%]" title="Obese ≥30"></div>
+              </div>
+              <div class="relative h-4">
+                <div id="bmiMarker" class="w-3 h-3 rounded-full bg-white border-2 border-slate-900 shadow absolute -top-3.5 -translate-x-1/2 transition-all duration-500" style="left: 38%;"></div>
+              </div>
+              <div class="flex justify-between text-[10px] text-slate-500 dark:text-slate-400 font-semibold">
+                <span>15</span><span>18.5</span><span>25</span><span>30</span><span>40</span>
+              </div>
+            </div>
+          </div>
+          <div class="mt-4 pt-4 border-t border-slate-200 dark:border-slate-800 flex justify-between text-sm">
+            <span class="text-slate-500 dark:text-slate-400">Ideal Body Weight (Devine):</span>
+            <strong id="ibwValue" class="text-emerald-500">70.6 kg</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- BMR/TDEE + Macros + Hydration Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="glass rounded-3xl p-5 sm:p-6">
+          <h3 class="text-sm font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">BMR & Daily Calories (TDEE)</h3>
+          <div class="mt-3 text-3xl font-extrabold text-cyan-500"><span id="tdeeValue">2,616</span> <span class="text-sm font-semibold text-slate-400">kcal/day</span></div>
+          <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">Resting BMR: <strong id="bmrValue">1,688</strong> kcal/day</div>
+          <div class="mt-4 space-y-2 text-xs sm:text-sm">
+            <div class="flex justify-between p-2 rounded-xl bg-emerald-500/10"><span>Weight Loss (-500)</span><strong id="calLose">2,116 kcal</strong></div>
+            <div class="flex justify-between p-2 rounded-xl bg-cyan-500/10"><span>Maintain Weight</span><strong id="calMaintain">2,616 kcal</strong></div>
+            <div class="flex justify-between p-2 rounded-xl bg-purple-500/10"><span>Lean Muscle Gain (+350)</span><strong id="calGain">2,966 kcal</strong></div>
+          </div>
+        </div>
+
+        <div class="glass rounded-3xl p-5 sm:p-6">
+          <h3 class="text-sm font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Balanced Daily Macros</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Based on 30% Protein / 40% Carbs / 30% Fats</p>
+          <div class="mt-4 space-y-3 text-sm">
+            <div>
+              <div class="flex justify-between mb-1"><span class="font-semibold">Protein</span><strong id="macroProtein">196 g</strong></div>
+              <div class="h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-emerald-500 w-[30%]"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between mb-1"><span class="font-semibold">Carbohydrates</span><strong id="macroCarbs">262 g</strong></div>
+              <div class="h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-cyan-500 w-[40%]"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between mb-1"><span class="font-semibold">Healthy Fats</span><strong id="macroFats">87 g</strong></div>
+              <div class="h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-amber-400 w-[30%]"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
+          <div>
+            <h3 class="text-sm font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Daily Hydration Target</h3>
+            <div class="mt-3 text-3xl font-extrabold text-sky-400"><span id="calcWaterGoal">2,800</span> <span class="text-sm font-semibold text-slate-400">ml/day</span></div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Formula: 35 ml/kg + 12 ml per min of exercise.</p>
+          </div>
+          <button onclick="applyWaterGoal()" class="mt-4 w-full py-2.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-700 dark:text-sky-300 text-xs font-bold transition">
+            Set as My Wellness Tracker Goal
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- TAB 4: DAILY WELLNESS TRACKER                         -->
+    <!-- ===================================================== -->
+    <section id="tab-tracker" class="tab-panel hidden space-y-6">
+      <div>
+        <h2 class="text-2xl sm:text-3xl font-extrabold">Daily Wellness Tracker</h2>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Automatically saved on your device so your progress persists across refreshes.</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Water Tracker -->
+        <div class="glass rounded-3xl p-6 space-y-5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-lg font-extrabold">Hydration Tracker</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Target: <span id="waterGoalText">2500</span> ml</p>
+            </div>
+            <span id="waterPercent" class="text-2xl font-extrabold text-cyan-500">0%</span>
+          </div>
+          <div class="w-full h-10 rounded-2xl bg-slate-200 dark:bg-slate-800 overflow-hidden relative p-1">
+            <div id="waterBar" class="h-full rounded-xl bg-gradient-to-r from-sky-400 to-cyan-400 transition-all duration-500" style="width: 0%;"></div>
+            <span id="waterAmountLabel" class="absolute inset-0 flex items-center justify-center text-xs font-extrabold drop-shadow">0 / 2500 ml</span>
+          </div>
+          <div class="flex flex-wrap gap-2.5">
+            <button onclick="addWater(250)" class="flex-1 min-w-[90px] py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-sm transition active:scale-95">+250 ml</button>
+            <button onclick="addWater(500)" class="flex-1 min-w-[90px] py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-sm transition active:scale-95">+500 ml</button>
+            <button onclick="addWater(-250)" class="px-4 py-3 rounded-xl glass hover:bg-amber-500/20 text-amber-600 dark:text-amber-300 font-bold text-sm transition">-250 ml</button>
+            <button onclick="resetWater()" class="px-4 py-3 rounded-xl glass hover:bg-rose-500/20 text-rose-500 font-bold text-sm transition">Reset</button>
+          </div>
+          <!-- Smart Drink Water Reminder Timer -->
+          <div class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
+            <div class="flex items-center justify-between">
+              <h4 class="text-sm font-extrabold">⏰ Drink Water Reminder Timer</h4>
+              <span id="waterReminderDisplay" class="text-lg font-black text-cyan-500 tabular-nums">OFF</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              <button onclick="startWaterReminder(15*60)" class="py-2 rounded-xl bg-slate-100 dark:bg-slate-900 hover:border-cyan-400 border border-transparent text-xs font-bold">15 min</button>
+              <button onclick="startWaterReminder(30*60)" class="py-2 rounded-xl bg-slate-100 dark:bg-slate-900 hover:border-cyan-400 border border-transparent text-xs font-bold">30 min</button>
+              <button onclick="startWaterReminder(45*60)" class="py-2 rounded-xl bg-slate-100 dark:bg-slate-900 hover:border-cyan-400 border border-transparent text-xs font-bold">45 min</button>
+              <button onclick="startWaterReminder(60*60)" class="py-2 rounded-xl bg-slate-100 dark:bg-slate-900 hover:border-cyan-400 border border-transparent text-xs font-bold">60 min</button>
+              <button onclick="startWaterReminder(10)" class="py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-700 dark:text-amber-300 text-xs font-extrabold">10s Demo</button>
+            </div>
+            <button onclick="stopWaterReminder()" class="w-full py-2 rounded-xl glass text-xs font-bold text-rose-500">Stop Reminder</button>
+          </div>
+        </div>
+
+        <!-- Habit Checklist -->
+        <div class="glass rounded-3xl p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-lg font-extrabold">Daily Habit Checklist</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Streak: <strong id="habitStreakText" class="text-emerald-500">0</strong> days</p>
+            </div>
+            <span id="habitProgressText" class="text-sm font-extrabold text-emerald-500">0 / 5</span>
+          </div>
+          <div class="h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+            <div id="habitBar" class="h-full bg-emerald-500 transition-all duration-500" style="width: 0%;"></div>
+          </div>
+          <div class="space-y-2.5" id="habitList"></div>
+        </div>
+      </div>
+
+      <!-- Mood & Energy Check-in -->
+      <div class="glass rounded-3xl p-6 space-y-4">
+        <h3 class="text-lg font-extrabold">Quick Mood & Energy Check-In</h3>
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          <button onclick="selectMood('Energized', 'Great energy! Perfect window for HIIT or strength training.')" class="p-4 rounded-2xl bg-slate-100 dark:bg-slate-900 hover:border-emerald-400 border border-transparent text-center transition">
+            <div class="text-3xl mb-1">⚡</div>
+            <div class="text-xs font-bold">Energized</div>
+          </button>
+          <button onclick="selectMood('Happy', 'Awesome mood! Maintain it with sunlight, hydration, and light movement.')" class="p-4 rounded-2xl bg-slate-100 dark:bg-slate-900 hover:border-emerald-400 border border-transparent text-center transition">
+            <div class="text-3xl mb-1">😊</div>
+            <div class="text-xs font-bold">Happy</div>
+          </button>
+          <button onclick="selectMood('Calm', 'Balanced state. Ideal for deep focus, mobility stretching, or walking.')" class="p-4 rounded-2xl bg-slate-100 dark:bg-slate-900 hover:border-cyan-400 border border-transparent text-center transition">
+            <div class="text-3xl mb-1">😌</div>
+            <div class="text-xs font-bold">Calm</div>
+          </button>
+          <button onclick="selectMood('Tired', 'Low energy detected. Try a 20-min walk, hydrate, and aim for 8 hrs sleep tonight.')" class="p-4 rounded-2xl bg-slate-100 dark:bg-slate-900 hover:border-amber-400 border border-transparent text-center transition">
+            <div class="text-3xl mb-1">😴</div>
+            <div class="text-xs font-bold">Tired</div>
+          </button>
+          <button onclick="selectMood('Stressed', 'Take 2 minutes right now for the 4-7-8 Breathing Visualizer to calm your nervous system.')" class="p-4 rounded-2xl bg-slate-100 dark:bg-slate-900 hover:border-rose-400 border border-transparent text-center transition col-span-2 sm:col-span-1">
+            <div class="text-3xl mb-1">😰</div>
+            <div class="text-xs font-bold">Stressed</div>
+          </button>
+        </div>
+        <div id="moodAdvice" class="rounded-2xl bg-emerald-500/10 border border-emerald-500/20 p-4 text-sm text-emerald-900 dark:text-emerald-200 hidden"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- TAB 5: GUIDED BREATHING & HIIT TIMER                  -->
+    <!-- ===================================================== -->
+    <section id="tab-timers" class="tab-panel hidden space-y-6">
+      <div>
+        <h2 class="text-2xl sm:text-3xl font-extrabold">Guided Breathing & HIIT Workout Timer</h2>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Built-in Web Audio API cues (zero external files required).</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- 4-7-8 Breathing -->
+        <div class="glass rounded-3xl p-6 sm:p-8 flex flex-col items-center text-center">
+          <div class="w-full flex items-center justify-between mb-4">
+            <h3 class="text-lg font-extrabold">4-7-8 Relaxing Breath</h3>
+            <label class="flex items-center gap-1.5 text-xs font-semibold cursor-pointer">
+              <input id="breathAudio" type="checkbox" checked class="accent-cyan-500 w-4 h-4"/> Audio Cue
+            </label>
+          </div>
+          <div class="w-56 h-56 flex items-center justify-center my-4">
+            <div id="breathCircle" class="w-32 h-32 rounded-full bg-gradient-to-br from-emerald-400 to-cyan-500 shadow-2xl shadow-cyan-500/30 flex flex-col items-center justify-center text-slate-950">
+              <span id="breathPhase" class="text-base font-extrabold">Ready</span>
+              <span id="breathCount" class="text-2xl font-black">--</span>
+            </div>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mb-5">Inhale 4s • Hold 7s • Exhale 8s</p>
+          <div class="flex gap-2.5 w-full max-w-xs">
+            <button onclick="startBreathing()" class="flex-1 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition">Start</button>
+            <button onclick="stopBreathing()" class="flex-1 py-3 rounded-xl glass hover:bg-slate-200/70 dark:hover:bg-slate-800 font-bold text-sm transition">Stop / Reset</button>
+          </div>
+        </div>
+
+        <!-- HIIT / Tabata Timer -->
+        <div class="glass rounded-3xl p-6 sm:p-8 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-lg font-extrabold">HIIT / Tabata Timer</h3>
+              <label class="flex items-center gap-1.5 text-xs font-semibold cursor-pointer">
+                <input id="hiitAudio" type="checkbox" checked class="accent-emerald-500 w-4 h-4"/> Beep Cues
+              </label>
+            </div>
+            <div class="grid grid-cols-3 gap-3 mb-6">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-500 mb-1">Work (s)</label>
+                <input id="hiitWork" type="number" min="5" max="120" value="30" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm font-bold text-center"/>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-500 mb-1">Rest (s)</label>
+                <input id="hiitRest" type="number" min="5" max="120" value="15" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm font-bold text-center"/>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-500 mb-1">Rounds</label>
+                <input id="hiitRounds" type="number" min="1" max="20" value="4" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm font-bold text-center"/>
+              </div>
+            </div>
+            <div class="rounded-2xl bg-slate-100/80 dark:bg-slate-900/80 py-8 text-center">
+              <div id="hiitPhase" class="text-xs font-extrabold uppercase tracking-widest text-emerald-500 mb-1">READY</div>
+              <div id="hiitDisplay" class="text-6xl font-black tabular-nums">00:30</div>
+              <div id="hiitRoundText" class="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-2">Round 0 / 4</div>
+            </div>
+          </div>
+          <div class="flex gap-2.5 mt-6">
+            <button onclick="startHiit()" class="flex-1 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 font-extrabold text-sm transition">Start Workout</button>
+            <button onclick="pauseHiit()" class="px-5 py-3 rounded-xl glass font-bold text-sm transition">Pause</button>
+            <button onclick="resetHiit()" class="px-5 py-3 rounded-xl glass text-rose-500 font-bold text-sm transition">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Brushing, Jogging & Stretch Timers -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="glass rounded-3xl p-6 text-center space-y-3">
+          <div id="brushIcon" class="text-5xl">🪥</div>
+          <h3 class="text-lg font-extrabold">2-Min Brushing Timer</h3>
+          <div id="brushTimerDisplay" class="text-4xl font-black text-cyan-500 tabular-nums">02:00</div>
+          <p class="text-xs text-slate-500 dark:text-slate-400">30s per quadrant: Top-Left, Top-Right, Bottom-Left, Bottom-Right.</p>
+          <div class="flex gap-2">
+            <button onclick="startActivityTimer('brush', 120)" class="flex-1 py-2.5 rounded-xl bg-cyan-500 text-slate-950 font-extrabold text-xs">Start 2m</button>
+            <button onclick="stopActivityTimer('brush', 120)" class="px-4 py-2.5 rounded-xl glass text-xs font-bold">Reset</button>
+          </div>
+        </div>
+
+        <div class="glass rounded-3xl p-6 text-center space-y-3">
+          <div class="text-5xl">🏃</div>
+          <h3 class="text-lg font-extrabold">Jogging Timer</h3>
+          <div id="jogTimerDisplay" class="text-4xl font-black text-emerald-500 tabular-nums">10:00</div>
+          <div class="flex justify-center gap-1.5">
+            <button onclick="startActivityTimer('jog', 600)" class="px-3 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-xs font-bold">10m</button>
+            <button onclick="startActivityTimer('jog', 1200)" class="px-3 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-xs font-bold">20m</button>
+            <button onclick="startActivityTimer('jog', 1800)" class="px-3 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-xs font-bold">30m</button>
+          </div>
+          <button onclick="stopActivityTimer('jog', 600)" class="w-full py-2.5 rounded-xl glass text-xs font-bold">Reset</button>
+        </div>
+
+        <div class="glass rounded-3xl p-6 text-center space-y-3">
+          <div class="text-5xl">🧘</div>
+          <h3 class="text-lg font-extrabold">60s Stretch / Eye Rest</h3>
+          <div id="stretchTimerDisplay" class="text-4xl font-black text-purple-500 tabular-nums">01:00</div>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Stand up, stretch shoulders, and apply the 20-20-20 eye rule.</p>
+          <div class="flex gap-2">
+            <button onclick="startActivityTimer('stretch', 60)" class="flex-1 py-2.5 rounded-xl bg-purple-500 text-white font-extrabold text-xs">Start 60s</button>
+            <button onclick="stopActivityTimer('stretch', 60)" class="px-4 py-2.5 rounded-xl glass text-xs font-bold">Reset</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- TAB 5B: SPECIAL CARE FOR SMALL CHILDREN               -->
+    <!-- ===================================================== -->
+    <section id="tab-kids" class="tab-panel hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold">Special Care for Small Children</h2>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Age-based daily routine, morning & night brushing tracker, and star rewards.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="setChildAgeGroup('toddler')" id="ageBtn-toddler" class="age-btn px-3.5 py-2 rounded-xl text-xs font-extrabold transition">Toddler (1–3 yrs)</button>
+          <button onclick="setChildAgeGroup('preschool')" id="ageBtn-preschool" class="age-btn px-3.5 py-2 rounded-xl text-xs font-extrabold transition">Preschool (4–5 yrs)</button>
+          <button onclick="setChildAgeGroup('school')" id="ageBtn-school" class="age-btn px-3.5 py-2 rounded-xl text-xs font-extrabold transition">School Age (6–12 yrs)</button>
+        </div>
+      </div>
+
+      <!-- Age Targets -->
+      <div class="grid grid-cols-2 lg:grid-cols-5 gap-3" id="childTargetsGrid"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Routine Checklist -->
+        <div class="glass rounded-3xl p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-lg font-extrabold">Daily Child Routine</h3>
+            <span id="childStarsBadge" class="px-3 py-1 rounded-full bg-amber-400/25 text-amber-600 dark:text-amber-300 text-xs font-extrabold">⭐ 0 Stars</span>
+          </div>
+          <div id="childRoutineList" class="space-y-2.5"></div>
+          <button onclick="resetChildRoutine()" class="w-full py-2.5 rounded-xl glass text-xs font-bold text-rose-500">Reset Today's Child Routine</button>
+        </div>
+
+        <!-- Morning & Night Brushing + Reminders -->
+        <div class="glass rounded-3xl p-6 space-y-5">
+          <h3 class="text-lg font-extrabold">Morning & Night Brushing Care</h3>
+          <div class="grid grid-cols-2 gap-3">
+            <button onclick="toggleKidBrush('morning')" id="kidBrushMorning" class="p-4 rounded-2xl border border-slate-300/60 dark:border-slate-700 text-center transition">
+              <div class="text-3xl mb-1">☀️🪥</div>
+              <div class="text-xs font-extrabold">Morning Brush</div>
+              <div id="kidBrushMorningStatus" class="text-[11px] font-semibold text-slate-500 mt-1">Tap when done</div>
+            </button>
+            <button onclick="toggleKidBrush('night')" id="kidBrushNight" class="p-4 rounded-2xl border border-slate-300/60 dark:border-slate-700 text-center transition">
+              <div class="text-3xl mb-1">🌙🪥</div>
+              <div class="text-xs font-extrabold">Night Brush</div>
+              <div id="kidBrushNightStatus" class="text-[11px] font-semibold text-slate-500 mt-1">Tap when done</div>
+            </button>
+          </div>
+          <div class="rounded-2xl bg-cyan-500/10 border border-cyan-500/20 p-4 text-center space-y-2">
+            <div class="text-xs font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-300">Fun 2-Minute Kid Brushing Timer</div>
+            <div id="kidBrushTimerDisplay" class="text-4xl font-black tabular-nums">02:00</div>
+            <div class="flex gap-2">
+              <button onclick="startActivityTimer('kidBrush', 120)" class="flex-1 py-2.5 rounded-xl bg-cyan-500 text-slate-950 font-extrabold text-xs">Start Timer</button>
+              <button onclick="stopActivityTimer('kidBrush', 120)" class="px-4 py-2.5 rounded-xl glass text-xs font-bold">Reset</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- TAB 5C: STRICT RULE-BASED AI HEALTH & FITNESS CHATBOT -->
+    <!-- ===================================================== -->
+    <section id="tab-chatbot" class="tab-panel hidden space-y-6">
+      <div>
+        <h2 class="text-2xl sm:text-3xl font-extrabold">VitalAI Strict Health & Fitness Chatbot</h2>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Ask approved questions about water intake, healthy living, brushing, child care, diet, stretching, or BMI. Off-topic questions are strictly rejected.</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Chat Area -->
+        <div class="lg:col-span-8 glass rounded-3xl p-4 sm:p-6 flex flex-col h-[520px]">
+          <div id="chatMessages" class="flex-1 overflow-y-auto space-y-3 pr-1 mb-4"></div>
+          <form onsubmit="handleChatSubmit(event)" class="flex gap-2">
+            <input id="chatInput" type="text" placeholder="Ask about water, child brushing, jogging, healthy body..." class="flex-1 px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm font-medium"/>
+            <button type="submit" class="px-5 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition">Send</button>
+          </form>
+        </div>
+
+        <!-- Suggested Question Chips -->
+        <div class="lg:col-span-4 glass rounded-3xl p-5 space-y-3">
+          <h3 class="text-sm font-extrabold">Tap a Suggested Question (12+)</h3>
+          <div id="chatChips" class="flex flex-wrap gap-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- TAB 5D: ACTIVE EMERGENCY SOS HUB                      -->
+    <!-- ===================================================== -->
+    <section id="tab-sos" class="tab-panel hidden space-y-6">
+      <div>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-rose-500">Active Emergency SOS Hub (India & Universal)</h2>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">One-tap calling links (`tel:`) with instant Copy buttons, First-Aid Guide, and Personal Emergency Card.</p>
+      </div>
+
+      <div id="sosGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Personal Emergency Card -->
+        <div class="glass rounded-3xl p-6 space-y-4">
+          <h3 class="text-lg font-extrabold">My Emergency Info Card</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-1">Blood Group</label>
+              <input id="emBlood" type="text" placeholder="e.g., O+ / B+" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm font-semibold"/>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-1">Guardian / Family Phone</label>
+              <input id="emPhone" type="tel" placeholder="+91 98XXXXXXXX" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm font-semibold"/>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-500 mb-1">Allergies / Medical Notes</label>
+            <textarea id="emAllergies" rows="2" placeholder="e.g., Penicillin allergy, Asthma inhaler" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm font-semibold"></textarea>
+          </div>
+          <button onclick="saveEmergencyCard()" class="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-sm transition">Save Emergency Card</button>
+        </div>
+
+        <!-- Quick First Aid Guide -->
+        <div class="glass rounded-3xl p-6 space-y-3">
+          <h3 class="text-lg font-extrabold">Quick First-Aid Guide</h3>
+          <div class="space-y-2 text-xs sm:text-sm">
+            <div class="p-3 rounded-xl bg-slate-100/80 dark:bg-slate-900/70"><strong>Burns:</strong> Cool under running water for 10–20 minutes. Do not apply ice, butter, or toothpaste.</div>
+            <div class="p-3 rounded-xl bg-slate-100/80 dark:bg-slate-900/70"><strong>Bleeding:</strong> Apply firm, direct pressure with a clean cloth and elevate the injured limb if possible.</div>
+            <div class="p-3 rounded-xl bg-slate-100/80 dark:bg-slate-900/70"><strong>Choking:</strong> Encourage coughing; if unable to breathe, give 5 back blows followed by 5 abdominal thrusts.</div>
+            <div class="p-3 rounded-xl bg-slate-100/80 dark:bg-slate-900/70"><strong>Heatstroke:</strong> Move to shade, loosen clothing, cool skin with wet cloths, and call <strong>108 / 112</strong>.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- TAB 6: HEALTH & FITNESS QUIZ                          -->
+    <!-- ===================================================== -->
+    <section id="tab-quiz" class="tab-panel hidden space-y-6">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold">Health & Fitness Knowledge Quiz</h2>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">5 accurate, evidence-based questions with instant explanations.</p>
+        </div>
+        <button onclick="resetQuiz()" class="px-4 py-2 rounded-xl glass text-xs font-bold">Restart Quiz</button>
+      </div>
+      <div id="quizContainer" class="glass rounded-3xl p-6 sm:p-8 max-w-3xl"></div>
+    </section>
+  </main>
+
+  <!-- EMERGENCY SOS MODAL -->
+  <div id="sosModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
+    <div class="glass rounded-3xl max-w-md w-full p-6 sm:p-7 space-y-4 border-rose-500/40">
+      <div class="flex items-center justify-between">
+        <h3 class="text-xl font-extrabold text-rose-500">Emergency SOS Helplines</h3>
+        <button onclick="closeSosModal()" class="p-2 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-800" aria-label="Close SOS Modal">✕</button>
+      </div>
+      <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300">If you or someone nearby is experiencing chest pain, severe breathing difficulty, stroke symptoms, or heavy bleeding, call immediately:</p>
+      <div class="space-y-2.5 text-sm">
+        <a href="tel:112" class="flex items-center justify-between p-3.5 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-bold transition">
+          <span>India National Emergency</span><span class="text-lg">112</span>
+        </a>
+        <a href="tel:108" class="flex items-center justify-between p-3.5 rounded-2xl bg-rose-500/20 text-rose-700 dark:text-rose-200 font-bold border border-rose-500/30">
+          <span>India Ambulance</span><span class="text-lg">108</span>
+        </a>
+        <a href="tel:911" class="flex items-center justify-between p-3.5 rounded-2xl bg-slate-200 dark:bg-slate-800 font-bold">
+          <span>US / Canada Emergency</span><span class="text-lg">911</span>
+        </a>
+      </div>
+      <button onclick="closeSosModal()" class="w-full py-2.5 rounded-xl glass text-xs font-bold">Close</button>
+    </div>
+  </div>
+
+  <!-- EDIT NAME MODAL -->
+  <div id="editNameModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
+    <div class="glass rounded-3xl max-w-sm w-full p-6 space-y-4 border-emerald-500/40">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold">Update Your Name</h3>
+        <button onclick="closeEditNameModal()" class="p-2 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-800" aria-label="Close Edit Name Modal">✕</button>
+      </div>
+      <form onsubmit="saveUserName(event)" class="space-y-3">
+        <input id="editNameInput" type="text" maxlength="32" placeholder="Enter your name" class="w-full px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm font-semibold"/>
+        <div class="flex gap-2">
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition">Save Name</button>
+          <button type="button" onclick="closeEditNameModal()" class="px-4 py-2.5 rounded-xl glass text-xs font-bold">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <!-- ===================================================== -->
+  <!-- JAVASCRIPT APPLICATION LOGIC                          -->
+  <!-- ===================================================== -->
+  <script>
+    // ---------- STATE & STORAGE ----------
+    const STORE_KEY = 'vitalai_state_v1';
+    const HABIT_ITEMS = [
+      { id: 'sleep', label: '7–8 hours quality sleep' },
+      { id: 'workout', label: '30 min exercise / brisk walk' },
+      { id: 'veggies', label: '5 servings fruits & vegetables' },
+      { id: 'stretch', label: '10 min stretching / mobility' },
+      { id: 'mind', label: '5 min mindfulness / breathing' },
+    ];
+
+    let state = {
+      waterMl: 0,
+      waterGoal: 2500,
+      habits: {},
+      streak: 0,
+      lastTriage: null,
+      quizBest: 0,
+      tempUnit: 'C',
+      calcMetric: true,
+      userName: 'Friend',
+      appTheme: 'ocean',
+      childAgeGroup: 'preschool',
+      childRoutine: {},
+      childBrush: { morning: false, night: false },
+      childStars: 0,
+      emergencyCard: { blood: '', phone: '', allergies: '' },
+    };
+
+    try {
+      const saved = localStorage.getItem(STORE_KEY);
+      if (saved) state = { ...state, ...JSON.parse(saved) };
+    } catch (e) {}
+
+    function saveState() {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+      updateDashboard();
+    }
+
+    // ---------- TOAST NOTIFICATIONS ----------
+    function showToast(msg, type = 'info') {
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        warn: 'bg-amber-500 text-slate-950',
+        info: 'bg-slate-800 text-white dark:bg-slate-100 dark:text-slate-900',
+      };
+      const el = document.createElement('div');
+      el.className = `toast-item pointer-events-auto rounded-2xl px-4 py-3 text-xs sm:text-sm font-bold shadow-xl ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      document.getElementById('toastContainer').appendChild(el);
+      setTimeout(() => el.remove(), 3200);
+    }
+
+    // ---------- THEME ----------
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      document.body.removeAttribute('data-theme');
+      showToast(isDark ? 'Dark mode enabled' : 'Light mode enabled');
+    }
+
+    function setAppTheme(theme) {
+      state.appTheme = theme;
+      document.body.setAttribute('data-theme', theme);
+      if (theme === 'mint' || theme === 'sunset') {
+        document.documentElement.classList.remove('dark');
+      } else {
+        document.documentElement.classList.add('dark');
+      }
+      saveState();
+      showToast(`Theme switched to ${theme.toUpperCase()}`, 'success');
+    }
+
+    // ---------- PERSONAL WELCOME BANNER ----------
+    const QUOTES = [
+      'Small daily healthy habits create big lifelong results.',
+      'Hydrate first, move with joy, and protect your sleep.',
+      'Taking care of your body is the best investment you can make.',
+      'Consistent morning & night brushing keeps kids smiling strong!',
+      'Every cup of water and every stretch counts today.'
+    ];
+
+    function renderWelcome() {
+      const hr = new Date().getHours();
+      const greet = hr < 12 ? 'Good Morning' : hr < 17 ? 'Good Afternoon' : hr < 21 ? 'Good Evening' : 'Good Night';
+      const name = state.userName || 'Friend';
+      document.getElementById('welcomeGreeting').textContent = `${greet}, ${name}! 👋`;
+      document.getElementById('welcomeDate').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+      document.getElementById('welcomeQuote').textContent = `"${QUOTES[new Date().getDate() % QUOTES.length]}"`;
+    }
+
+    function promptUserName() {
+      const modal = document.getElementById('editNameModal');
+      const input = document.getElementById('editNameInput');
+      if (!modal || !input) return;
+      input.value = state.userName || 'Friend';
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => { input.focus(); input.select(); }, 50);
+    }
+
+    function closeEditNameModal() {
+      const modal = document.getElementById('editNameModal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveUserName(e) {
+      if (e) e.preventDefault();
+      const input = document.getElementById('editNameInput');
+      const name = input ? input.value.trim() : '';
+      if (name) {
+        state.userName = name;
+        renderWelcome();
+        saveState();
+        showToast(`Welcome, ${state.userName}!`, 'success');
+      }
+      closeEditNameModal();
+    }
+
+    function speakWelcome() {
+      if (!('speechSynthesis' in window)) return showToast('Voice greeting not supported in this browser', 'error');
+      window.speechSynthesis.cancel();
+      const msg = `${document.getElementById('welcomeGreeting').textContent.replace('👋', '')}. Welcome to Vital AI, your smart health screening and fitness companion. Stay hydrated and healthy today!`;
+      const utter = new SpeechSynthesisUtterance(msg);
+      utter.rate = 0.98;
+      window.speechSynthesis.speak(utter);
+      showToast('Playing voice welcome...');
+    }
+
+    // ---------- WATER REMINDER TIMER ----------
+    let waterReminderInt = null, waterReminderSec = 0;
+
+    function startWaterReminder(seconds) {
+      stopWaterReminder();
+      waterReminderSec = seconds;
+      if ('Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission().catch(() => {});
+      }
+      const update = () => {
+        const m = Math.floor(waterReminderSec / 60);
+        const s = waterReminderSec % 60;
+        document.getElementById('waterReminderDisplay').textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        if (waterReminderSec <= 0) {
+          playBeep(880, 0.35);
+          showToast('💧 Reminder: Time to drink a glass of water!', 'success');
+          if ('Notification' in window && Notification.permission === 'granted') {
+            new Notification('VitalAI Water Reminder', { body: 'Time to drink a glass of water and stay hydrated!' });
+          }
+          waterReminderSec = seconds; // auto-repeat
+        } else {
+          waterReminderSec--;
+        }
+      };
+      update();
+      waterReminderInt = setInterval(update, 1000);
+      showToast(seconds === 10 ? '10s Demo Water Reminder started!' : `Water reminder set for every ${Math.round(seconds/60)} min`, 'info');
+    }
+
+    function stopWaterReminder() {
+      if (waterReminderInt) clearInterval(waterReminderInt);
+      waterReminderInt = null;
+      const el = document.getElementById('waterReminderDisplay');
+      if (el) el.textContent = 'OFF';
+    }
+
+    // ---------- GENERIC ACTIVITY TIMERS (BRUSH, JOG, STRETCH, KID BRUSH) ----------
+    const actTimers = {};
+    function startActivityTimer(key, seconds) {
+      stopActivityTimer(key, seconds);
+      let rem = seconds;
+      const displayMap = {
+        brush: 'brushTimerDisplay',
+        jog: 'jogTimerDisplay',
+        stretch: 'stretchTimerDisplay',
+        kidBrush: 'kidBrushTimerDisplay'
+      };
+      if (key === 'brush') document.getElementById('brushIcon')?.classList.add('sparkle-anim');
+      const tick = () => {
+        const m = Math.floor(rem / 60), s = rem % 60;
+        const el = document.getElementById(displayMap[key]);
+        if (el) el.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        if (rem <= 0) {
+          clearInterval(actTimers[key]);
+          if (key === 'brush') document.getElementById('brushIcon')?.classList.remove('sparkle-anim');
+          playBeep(880, 0.4);
+          showToast(`${key === 'kidBrush' ? 'Great job brushing! ⭐' : key.toUpperCase() + ' Timer Finished!'}`, 'success');
+          return;
+        }
+        rem--;
+      };
+      tick();
+      actTimers[key] = setInterval(tick, 1000);
+    }
+
+    function stopActivityTimer(key, defaultSec) {
+      if (actTimers[key]) clearInterval(actTimers[key]);
+      if (key === 'brush') document.getElementById('brushIcon')?.classList.remove('sparkle-anim');
+      const displayMap = {
+        brush: 'brushTimerDisplay',
+        jog: 'jogTimerDisplay',
+        stretch: 'stretchTimerDisplay',
+        kidBrush: 'kidBrushTimerDisplay'
+      };
+      const m = Math.floor(defaultSec / 60), s = defaultSec % 60;
+      const el = document.getElementById(displayMap[key]);
+      if (el) el.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    // ---------- SPECIAL CARE FOR SMALL CHILDREN ----------
+    const CHILD_DATA = {
+      toddler: {
+        targets: [
+          ['Water', '1.0 – 1.3 L/day'],
+          ['Sleep', '11 – 14 hrs'],
+          ['Screen Limit', 'Max 30–60 min'],
+          ['Play / Walk', '60+ min active'],
+          ['Milk / Dairy', '2 cups/day']
+        ],
+        routine: [
+          { id: 'wake', label: 'Wake up & morning water sip' },
+          { id: 'breakfast', label: 'Healthy breakfast & milk' },
+          { id: 'play', label: 'Safe outdoor play / gentle walk' },
+          { id: 'handwash', label: 'Handwashing before meals' },
+          { id: 'bedtime', label: 'Early bedtime routine & story' }
+        ]
+      },
+      preschool: {
+        targets: [
+          ['Water', '1.3 – 1.6 L/day'],
+          ['Sleep', '10 – 13 hrs'],
+          ['Screen Limit', 'Max 1 hr/day'],
+          ['Outdoor Play', '60–90 min/day'],
+          ['Milk / Dairy', '2 cups/day']
+        ],
+        routine: [
+          { id: 'wake', label: 'Wake up & morning stretch' },
+          { id: 'jog', label: '10–15 min fun jogging / hopping' },
+          { id: 'fruits', label: 'Eat 2 fruits & green veggies' },
+          { id: 'homework', label: 'Creative drawing / learning time' },
+          { id: 'bedtime', label: 'No screens 1 hr before sleep' }
+        ]
+      },
+      school: {
+        targets: [
+          ['Water', '1.6 – 2.2 L/day'],
+          ['Sleep', '9 – 11 hrs'],
+          ['Screen Limit', 'Max 2 hrs/day'],
+          ['Sports / Jog', '60 min daily'],
+          ['Milk / Protein', '2 cups + protein']
+        ],
+        routine: [
+          { id: 'wake', label: 'Wake up early & hydrate' },
+          { id: 'jog', label: '20 min jogging / cycling / sports' },
+          { id: 'fruits', label: 'Balanced lunch + fruits' },
+          { id: 'homework', label: 'Homework & 20-20-20 eye rest' },
+          { id: 'bedtime', label: 'Sleep on time for growth' }
+        ]
+      }
+    };
+
+    function setChildAgeGroup(group) {
+      state.childAgeGroup = group;
+      saveState();
+      renderChildCare();
+    }
+
+    function renderChildCare() {
+      const grp = CHILD_DATA[state.childAgeGroup] || CHILD_DATA.preschool;
+      document.querySelectorAll('.age-btn').forEach(b => {
+        const active = b.id === `ageBtn-${state.childAgeGroup}`;
+        b.className = `age-btn px-3.5 py-2 rounded-xl text-xs font-extrabold transition ${active ? 'bg-emerald-500 text-slate-950' : 'glass hover:bg-slate-200/70 dark:hover:bg-slate-800'}`;
+      });
+      document.getElementById('childTargetsGrid').innerHTML = grp.targets.map(([t, v]) => `
+        <div class="glass rounded-2xl p-3.5 text-center">
+          <div class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase">${t}</div>
+          <div class="text-sm sm:text-base font-extrabold text-emerald-500 mt-1">${v}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('childRoutineList').innerHTML = grp.routine.map(item => `
+        <label class="flex items-center justify-between p-3 rounded-xl bg-slate-100/80 dark:bg-slate-900/70 cursor-pointer">
+          <div class="flex items-center gap-3">
+            <input type="checkbox" ${state.childRoutine[item.id] ? 'checked' : ''} onchange="toggleChildRoutine('${item.id}')" class="w-4 h-4 accent-emerald-500"/>
+            <span class="text-sm font-medium ${state.childRoutine[item.id] ? 'line-through text-slate-400' : ''}">${item.label}</span>
+          </div>
+          ${state.childRoutine[item.id] ? '<span>⭐</span>' : ''}
+        </label>
+      `).join('');
+
+      document.getElementById('childStarsBadge').textContent = `⭐ ${state.childStars} Stars`;
+      const mDone = state.childBrush?.morning;
+      const nDone = state.childBrush?.night;
+      document.getElementById('kidBrushMorningStatus').textContent = mDone ? 'Done! ⭐' : 'Tap when done';
+      document.getElementById('kidBrushMorning').className = `p-4 rounded-2xl border text-center transition ${mDone ? 'bg-emerald-500/20 border-emerald-500' : 'border-slate-300/60 dark:border-slate-700'}`;
+      document.getElementById('kidBrushNightStatus').textContent = nDone ? 'Done! ⭐' : 'Tap when done';
+      document.getElementById('kidBrushNight').className = `p-4 rounded-2xl border text-center transition ${nDone ? 'bg-emerald-500/20 border-emerald-500' : 'border-slate-300/60 dark:border-slate-700'}`;
+    }
+
+    function toggleChildRoutine(id) {
+      state.childRoutine[id] = !state.childRoutine[id];
+      state.childStars = Math.max(0, state.childStars + (state.childRoutine[id] ? 1 : -1));
+      saveState();
+      renderChildCare();
+    }
+
+    function toggleKidBrush(when) {
+      if (!state.childBrush) state.childBrush = { morning: false, night: false };
+      state.childBrush[when] = !state.childBrush[when];
+      state.childStars = Math.max(0, state.childStars + (state.childBrush[when] ? 1 : -1));
+      saveState();
+      renderChildCare();
+      if (state.childBrush[when]) showToast(`Awesome! ${when} brushing done ⭐`, 'success');
+    }
+
+    function resetChildRoutine() {
+      state.childRoutine = {};
+      state.childBrush = { morning: false, night: false };
+      saveState();
+      renderChildCare();
+      showToast('Child routine reset for a new day!');
+    }
+
+    // ---------- STRICT RULE-BASED AI CHATBOT ----------
+    const CHAT_SUGGESTIONS = [
+      'How much water should I drink?',
+      'Should I drink this much water?',
+      'How to keep a healthy body?',
+      'Morning and night brushing for kids',
+      'Daily routine for children by age',
+      'Jogging & exercise for kids',
+      'Sleep hours for small children',
+      'Balanced diet & fruits tips',
+      'How to avoid junk food?',
+      '20-20-20 eye rest rule',
+      'Basic stretching & posture tips',
+      'BMI & healthy weight basics',
+      'Handwashing tips for kids'
+    ];
+
+    const CHAT_KB = [
+      { keys: ['water', 'hydrate', 'drink'], reply: 'Adults typically need about 35 ml of water per kg of body weight daily (around 2.2–3.5 L/day depending on exercise). Small children need 1.0–2.2 L/day based on age. Drinking water steadily through the day is healthier than drinking too much at once.' },
+      { keys: ['healthy body', 'keep healthy', 'fitness tips', 'stay fit'], reply: 'To keep a healthy body: drink enough water, sleep 7–9 hours, exercise or jog 30–60 min daily, eat balanced meals with fruits and vegetables, manage stress with 4-7-8 breathing, and limit sugary junk food.' },
+      { keys: ['brush', 'brushing', 'teeth', 'tooth'], reply: 'Small children should brush twice daily (morning and before bed) for 2 full minutes using a pea-sized amount of age-appropriate fluoride toothpaste (rice-grain size under age 3). Always supervise younger kids.' },
+      { keys: ['child routine', 'children routine', 'daily routine', 'wake', 'morning routine'], reply: 'Age-based child routine: wake up early, sip water, morning brush, healthy breakfast, active play/jogging, handwashing before meals, limited screen time, homework/eye rest, night brush, and early sleep (9–14 hrs depending on age).' },
+      { keys: ['jog', 'jogging', 'exercise', 'sports', 'outdoor'], reply: 'Kids ages 4–12 benefit from 60 minutes of daily active play, jogging, cycling, or sports. Adults should aim for 150–300 minutes of moderate aerobic activity per week.' },
+      { keys: ['sleep', 'bedtime', 'rest'], reply: 'Recommended daily sleep: Toddlers (1–3 yrs): 11–14 hrs • Preschool (4–5 yrs): 10–13 hrs • School Age (6–12 yrs): 9–11 hrs • Adults: 7–9 hrs.' },
+      { keys: ['diet', 'fruit', 'vegetable', 'balanced', 'nutrition', 'milk'], reply: 'A balanced plate has 50% vegetables and fruits, 25% protein (dal, eggs, fish, paneer, nuts), and 25% whole grains. Kids also benefit from 2 cups of milk/dairy daily.' },
+      { keys: ['junk', 'sugar', 'fast food', 'soda'], reply: 'To avoid junk food: keep washed fruits ready, drink water instead of sugary sodas, plan home-cooked meals, and treat packaged snacks as occasional rather than daily items.' },
+      { keys: ['eye', '20-20-20', 'screen'], reply: 'Follow the 20-20-20 rule: every 20 minutes of screen time, look at something 20 feet away for at least 20 seconds. Also keep kids’ screen time limited by age.' },
+      { keys: ['stretch', 'posture', 'back'], reply: 'Take a 60-second stretch break every hour: roll shoulders back, stretch neck gently, keep your screen at eye level, and sit with feet flat on the floor.' },
+      { keys: ['bmi', 'weight', 'ideal weight'], reply: 'BMI = weight (kg) ÷ height (m)². Normal adult range is 18.5–24.9. Use the Calculators tab to get your exact BMI, BMR, TDEE, and ideal body weight.' },
+      { keys: ['handwash', 'wash hands', 'hygiene'], reply: 'Wash hands with soap and clean water for at least 20 seconds before eating, after using the toilet, after outdoor play, and after coughing or sneezing.' }
+    ];
+
+    function initChatbot() {
+      const chips = document.getElementById('chatChips');
+      chips.innerHTML = CHAT_SUGGESTIONS.map(q => `
+        <button onclick="sendChatQuestion('${q.replace(/'/g, "\\'")}')" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 hover:border-emerald-400 border border-transparent text-xs font-semibold text-left transition">${q}</button>
+      `).join('');
+      const box = document.getElementById('chatMessages');
+      if (box.children.length === 0) {
+        addChatBubble('bot', 'Hello! I am the VitalAI Health & Fitness Bot. Tap any suggested question on the right or ask about water intake, healthy habits, child care, brushing, diet, or BMI.');
+      }
+    }
+
+    function addChatBubble(sender, text) {
+      const box = document.getElementById('chatMessages');
+      const div = document.createElement('div');
+      div.className = `flex ${sender === 'user' ? 'justify-end' : 'justify-start'}`;
+      div.innerHTML = `<div class="max-w-[85%] rounded-2xl px-4 py-2.5 text-xs sm:text-sm leading-relaxed ${sender === 'user' ? 'bg-emerald-500 text-slate-950 font-semibold' : 'bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700'}">${text}</div>`;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function sendChatQuestion(text) {
+      document.getElementById('chatInput').value = text;
+      handleChatSubmit(null);
+    }
+
+    function handleChatSubmit(e) {
+      if (e) e.preventDefault();
+      const inp = document.getElementById('chatInput');
+      const q = inp.value.trim();
+      if (!q) return;
+      addChatBubble('user', q);
+      inp.value = '';
+      const lower = q.toLowerCase();
+      const match = CHAT_KB.find(entry => entry.keys.some(k => lower.includes(k)));
+      const reply = match ? match.reply : 'Sorry, we cannot process your request.';
+      setTimeout(() => addChatBubble('bot', reply), 180);
+    }
+
+    // ---------- ACTIVE SOS EMERGENCY HUB ----------
+    const SOS_NUMBERS = [
+      { num: '112', title: 'National Emergency', desc: 'Police / Fire / Ambulance' },
+      { num: '108', title: 'Ambulance', desc: 'Medical Emergency' },
+      { num: '102', title: 'Maternal & Child', desc: 'Child Health Ambulance' },
+      { num: '100', title: 'Police', desc: 'Immediate Police Help' },
+      { num: '101', title: 'Fire Service', desc: 'Fire & Rescue' },
+      { num: '1098', title: 'Childline India', desc: '24/7 Child Helpline' },
+      { num: '181', title: 'Women Helpline', desc: '24/7 Support & Safety' },
+      { num: '1075', title: 'Health Helpline', desc: 'National Health Info' }
+    ];
+
+    function renderSosHub() {
+      document.getElementById('sosGrid').innerHTML = SOS_NUMBERS.map(item => `
+        <div class="glass rounded-2xl p-4 flex flex-col justify-between gap-3 border-rose-500/25">
+          <div>
+            <div class="text-2xl font-black text-rose-500">${item.num}</div>
+            <div class="text-sm font-extrabold">${item.title}</div>
+            <div class="text-xs text-slate-500 dark:text-slate-400">${item.desc}</div>
+          </div>
+          <div class="flex gap-2">
+            <a href="tel:${item.num}" class="flex-1 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold text-center transition">Call ${item.num}</a>
+            <button onclick="copySosNumber('${item.num}')" class="px-3 py-2 rounded-xl glass text-xs font-bold">Copy</button>
+          </div>
+        </div>
+      `).join('');
+      if (state.emergencyCard) {
+        document.getElementById('emBlood').value = state.emergencyCard.blood || '';
+        document.getElementById('emPhone').value = state.emergencyCard.phone || '';
+        document.getElementById('emAllergies').value = state.emergencyCard.allergies || '';
+      }
+    }
+
+    function copySosNumber(num) {
+      const ta = document.createElement('textarea');
+      ta.value = num;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      showToast(`Copied emergency number: ${num}`, 'success');
+    }
+
+    function saveEmergencyCard() {
+      state.emergencyCard = {
+        blood: document.getElementById('emBlood').value.trim(),
+        phone: document.getElementById('emPhone').value.trim(),
+        allergies: document.getElementById('emAllergies').value.trim(),
+      };
+      saveState();
+      showToast('Emergency Info Card saved!', 'success');
+    }
+
+    // ---------- WEB AUDIO BEEP HELPER ----------
+    function playBeep(freq = 660, duration = 0.2) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.value = 0.12;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        setTimeout(() => { osc.stop(); ctx.close().catch(() => {}); }, duration * 1000);
+      } catch (e) {}
+    }
+
+    // ---------- TAB NAVIGATION ----------
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      const target = document.getElementById(`tab-${tabId}`);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.getAttribute('data-tab') === tabId;
+        if (active) {
+          btn.classList.add('bg-emerald-500/20', 'text-emerald-600', 'dark:text-emerald-300');
+        } else {
+          btn.classList.remove('bg-emerald-500/20', 'text-emerald-600', 'dark:text-emerald-300');
+        }
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ---------- SOS MODAL ----------
+    function openSosModal() {
+      const m = document.getElementById('sosModal');
+      if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+    }
+    function closeSosModal() {
+      const m = document.getElementById('sosModal');
+      if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+    }
+
+    // ---------- DASHBOARD LIVE SCORE ----------
+    function updateDashboard() {
+      const waterPct = Math.min(100, Math.round((state.waterMl / Math.max(1, state.waterGoal)) * 100));
+      const habitsDone = HABIT_ITEMS.filter(h => state.habits && state.habits[h.id]).length;
+      const habitPct = Math.round((habitsDone / HABIT_ITEMS.length) * 100);
+      const quizPct = Math.round(((state.quizBest || 0) / 5) * 100);
+      const score = Math.round((waterPct * 0.4) + (habitPct * 0.4) + (quizPct * 0.2));
+
+      const ring = document.getElementById('dashboardScoreRing');
+      const circumference = 314.16;
+      if (ring) {
+        ring.style.strokeDashoffset = circumference - (circumference * score / 100);
+        ring.style.stroke = score >= 75 ? '#10b981' : score >= 40 ? '#06b6d4' : '#f59e0b';
+      }
+      const numEl = document.getElementById('dashboardScoreNum');
+      if (numEl) numEl.textContent = score;
+      const labelEl = document.getElementById('dashboardScoreLabel');
+      if (labelEl) {
+        labelEl.textContent = score >= 80 ? 'Outstanding! Keep thriving today.' :
+                              score >= 50 ? 'Good progress! Complete a few more habits.' :
+                              'Update your tracker or take the quiz to boost your score!';
+      }
+
+      const dw = document.getElementById('dashWater');
+      if (dw) dw.textContent = `${state.waterMl} ml`;
+      const dwg = document.getElementById('dashWaterGoal');
+      if (dwg) dwg.textContent = state.waterGoal;
+      const dh = document.getElementById('dashHabits');
+      if (dh) dh.textContent = `${habitsDone} / ${HABIT_ITEMS.length}`;
+      const ds = document.getElementById('dashStreak');
+      if (ds) ds.textContent = state.streak || 0;
+      const dt = document.getElementById('dashTriage');
+      if (dt) {
+        dt.textContent = state.lastTriage ? state.lastTriage.level : 'Not Run';
+        dt.className = 'mt-1 text-lg sm:text-2xl font-extrabold ' + (
+          state.lastTriage?.level === 'High Priority' ? 'text-rose-500' :
+          state.lastTriage?.level === 'Moderate' ? 'text-amber-500' :
+          state.lastTriage?.level === 'Low Risk' ? 'text-emerald-500' : 'text-slate-700 dark:text-slate-200'
+        );
+      }
+      const dq = document.getElementById('dashQuiz');
+      if (dq) dq.textContent = `${state.quizBest || 0} / 5`;
+    }
+
+    // ---------- AI HEALTH SCREENING ----------
+    let lastScreeningReportText = '';
+
+    function toggleTempUnit() {
+      const inp = document.getElementById('scrTemp');
+      const val = parseFloat(inp.value) || 36.8;
+      if (state.tempUnit === 'C') {
+        state.tempUnit = 'F';
+        inp.value = ((val * 9 / 5) + 32).toFixed(1);
+        document.getElementById('tempUnitLabel').textContent = '°F';
+        document.getElementById('tempUnitBtn').textContent = 'Unit: °F (Switch to °C)';
+      } else {
+        state.tempUnit = 'C';
+        inp.value = (((val - 32) * 5) / 9).toFixed(1);
+        document.getElementById('tempUnitLabel').textContent = '°C';
+        document.getElementById('tempUnitBtn').textContent = 'Unit: °C (Switch to °F)';
+      }
+    }
+
+    function loadDemoScreening(type) {
+      document.querySelectorAll('#symptomList input[type="checkbox"]').forEach(c => c.checked = false);
+      if (type === 'healthy') {
+        document.getElementById('scrAge').value = 24;
+        document.getElementById('scrTemp').value = state.tempUnit === 'C' ? 36.7 : 98.1;
+        document.getElementById('scrHr').value = 70;
+        document.getElementById('scrSys').value = 116;
+        document.getElementById('scrDia').value = 76;
+        document.getElementById('scrSpo2').value = 99;
+        document.getElementById('scrDuration').value = '0';
+      } else {
+        document.getElementById('scrAge').value = 54;
+        document.getElementById('scrTemp').value = state.tempUnit === 'C' ? 39.2 : 102.6;
+        document.getElementById('scrHr').value = 118;
+        document.getElementById('scrSys').value = 158;
+        document.getElementById('scrDia').value = 98;
+        document.getElementById('scrSpo2').value = 91;
+        document.getElementById('scrDuration').value = '2';
+        document.querySelector('#symptomList input[value="chest_pain"]').checked = true;
+        document.querySelector('#symptomList input[value="breathing"]').checked = true;
+        document.querySelector('#symptomList input[value="fever"]').checked = true;
+      }
+      runScreening(null);
+    }
+
+    function resetScreening() {
+      document.getElementById('screeningForm').reset();
+      document.getElementById('triageBadge').textContent = 'Awaiting Input';
+      document.getElementById('triageBadge').className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+      document.getElementById('triageContent').innerHTML = `<div class="rounded-2xl bg-slate-100/80 dark:bg-slate-900/70 p-4 text-sm text-slate-600 dark:text-slate-400">Fill out your vitals and symptoms on the left and click <strong>Analyze Health Screening</strong> to receive a prioritized triage report.</div>`;
+      lastScreeningReportText = '';
+    }
+
+    function runScreening(e) {
+      if (e) e.preventDefault();
+      const age = parseInt(document.getElementById('scrAge').value, 10) || 25;
+      let tempC = parseFloat(document.getElementById('scrTemp').value) || 36.8;
+      if (state.tempUnit === 'F') tempC = (tempC - 32) * 5 / 9;
+      const hr = parseInt(document.getElementById('scrHr').value, 10) || 72;
+      const sys = parseInt(document.getElementById('scrSys').value, 10) || 120;
+      const dia = parseInt(document.getElementById('scrDia').value, 10) || 80;
+      const spo2 = parseInt(document.getElementById('scrSpo2').value, 10) || 98;
+      const duration = parseInt(document.getElementById('scrDuration').value, 10) || 0;
+
+      const checked = Array.from(document.querySelectorAll('#symptomList input:checked'));
+      const redFlags = checked.filter(c => c.dataset.red === 'true').map(c => c.parentElement.innerText.replace('RED FLAG', '').trim());
+      const notes = [];
+      let score = duration;
+
+      if (redFlags.length > 0) { score += 10; notes.push(`Red-flag symptom(s): ${redFlags.join(', ')}`); }
+      if (spo2 < 94) { score += 6; notes.push(`Low SpO2 (${spo2}%). Normal is 95–100%.`); }
+      if (tempC >= 39.0) { score += 4; notes.push(`High fever (${tempC.toFixed(1)} °C).`); }
+      else if (tempC >= 37.8) { score += 2; notes.push(`Mild fever (${tempC.toFixed(1)} °C).`); }
+      if (sys >= 140 || dia >= 90) { score += 3; notes.push(`Elevated blood pressure (${sys}/${dia} mmHg).`); }
+      if (hr > 105 || hr < 50) { score += 2; notes.push(`Abnormal resting heart rate (${hr} BPM).`); }
+      score += Math.max(0, checked.length - redFlags.length);
+
+      let level = 'Low Risk', badgeClass = 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-300', advice = 'Vitals look reassuring. Maintain hydration, rest well, and monitor any mild symptoms.';
+      if (score >= 8) {
+        level = 'High Priority';
+        badgeClass = 'bg-rose-600 text-white';
+        advice = 'Seek immediate medical attention or call 108 / 112 (India) or 911 right away.';
+      } else if (score >= 3) {
+        level = 'Moderate';
+        badgeClass = 'bg-amber-500/20 text-amber-700 dark:text-amber-300';
+        advice = 'Rest, hydrate, and schedule a check-up with a qualified doctor if symptoms persist or worsen.';
+      }
+
+      state.lastTriage = { level, date: new Date().toLocaleString() };
+      saveState();
+
+      document.getElementById('triageBadge').textContent = level;
+      document.getElementById('triageBadge').className = `px-3 py-1 rounded-full text-xs font-extrabold ${badgeClass}`;
+      document.getElementById('triageContent').innerHTML = `
+        <div class="rounded-2xl bg-slate-100/80 dark:bg-slate-900/70 p-4 space-y-2 text-sm">
+          <div><strong>Age:</strong> ${age} • <strong>Temp:</strong> ${tempC.toFixed(1)}°C • <strong>HR:</strong> ${hr} BPM • <strong>BP:</strong> ${sys}/${dia} • <strong>SpO2:</strong> ${spo2}%</div>
+          <p class="font-semibold">${advice}</p>
+        </div>
+        ${notes.length ? `<ul class="list-disc pl-5 text-xs sm:text-sm space-y-1 text-slate-600 dark:text-slate-300">${notes.map(n => `<li>${n}</li>`).join('')}</ul>` : '<p class="text-xs text-emerald-500 font-semibold">No abnormal vital signs or red-flag symptoms detected.</p>'}
+      `;
+      lastScreeningReportText = `VitalAI Screening Report\nResult: ${level}\nAge: ${age}\nTemp: ${tempC.toFixed(1)} C\nHR: ${hr} BPM\nBP: ${sys}/${dia}\nSpO2: ${spo2}%\nAdvice: ${advice}\nNotes: ${notes.join('; ') || 'None'}`;
+      showToast(`Screening complete: ${level}`, level === 'High Priority' ? 'error' : 'success');
+    }
+
+    function speakResult() {
+      if (!lastScreeningReportText) return showToast('Run a screening first!', 'warn');
+      if (!('speechSynthesis' in window)) return showToast('Speech not supported in this browser.', 'error');
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(lastScreeningReportText.replace(/\n/g, '. '));
+      window.speechSynthesis.speak(u);
+    }
+
+    function downloadScreeningTxt() {
+      if (!lastScreeningReportText) return showToast('Run a screening first!', 'warn');
+      const blob = new Blob([lastScreeningReportText], { type: 'text/plain' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'VitalAI_Screening_Report.txt';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    // ---------- FITNESS CALCULATORS ----------
+    function toggleCalcUnit() {
+      state.calcMetric = !state.calcMetric;
+      document.getElementById('calcUnitBtn').textContent = state.calcMetric ? 'Units: Metric (kg / cm)' : 'Units: Imperial (lb / ft-in)';
+      document.getElementById('weightLabel').textContent = state.calcMetric ? 'kg' : 'lb';
+      document.getElementById('metricHeightWrap').classList.toggle('hidden', !state.calcMetric);
+      document.getElementById('imperialHeightWrap').classList.toggle('hidden', state.calcMetric);
+      computeAllCalculators();
+    }
+
+    function computeAllCalculators() {
+      const age = parseFloat(document.getElementById('calcAge').value) || 24;
+      const sex = document.getElementById('calcSex').value;
+      const activity = parseFloat(document.getElementById('calcActivity').value) || 1.55;
+      const exMin = parseFloat(document.getElementById('calcExerciseMin').value) || 0;
+
+      let kg = parseFloat(document.getElementById('calcWeight').value) || 70;
+      let cm = parseFloat(document.getElementById('calcHeightCm').value) || 175;
+      if (!state.calcMetric) {
+        kg = kg * 0.453592;
+        const ft = parseFloat(document.getElementById('calcFt').value) || 5;
+        const inc = parseFloat(document.getElementById('calcIn').value) || 9;
+        cm = ((ft * 12) + inc) * 2.54;
+      }
+      const m = cm / 100;
+      const bmi = kg / (m * m);
+      document.getElementById('bmiValue').textContent = bmi.toFixed(1);
+
+      let cat = 'Normal Weight', cls = 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-300';
+      if (bmi < 18.5) { cat = 'Underweight'; cls = 'bg-sky-500/20 text-sky-600 dark:text-sky-300'; }
+      else if (bmi >= 30) { cat = 'Obese'; cls = 'bg-rose-500/20 text-rose-600 dark:text-rose-300'; }
+      else if (bmi >= 25) { cat = 'Overweight'; cls = 'bg-amber-500/20 text-amber-600 dark:text-amber-300'; }
+      const bb = document.getElementById('bmiBadge');
+      bb.textContent = cat;
+      bb.className = `px-3 py-1 rounded-full text-xs font-extrabold ${cls}`;
+      const pct = Math.max(0, Math.min(100, ((bmi - 15) / 25) * 100));
+      document.getElementById('bmiMarker').style.left = `${pct}%`;
+
+      const inchesOver5Ft = Math.max(0, (cm / 2.54) - 60);
+      const ibw = (sex === 'male' ? 50 : 45.5) + 2.3 * inchesOver5Ft;
+      document.getElementById('ibwValue').textContent = `${ibw.toFixed(1)} kg`;
+
+      const bmr = (10 * kg) + (6.25 * cm) - (5 * age) + (sex === 'male' ? 5 : -161);
+      const tdee = Math.round(bmr * activity);
+      document.getElementById('bmrValue').textContent = Math.round(bmr).toLocaleString();
+      document.getElementById('tdeeValue').textContent = tdee.toLocaleString();
+      document.getElementById('calLose').textContent = `${Math.max(1200, tdee - 500).toLocaleString()} kcal`;
+      document.getElementById('calMaintain').textContent = `${tdee.toLocaleString()} kcal`;
+      document.getElementById('calGain').textContent = `${(tdee + 350).toLocaleString()} kcal`;
+
+      document.getElementById('macroProtein').textContent = `${Math.round((tdee * 0.30) / 4)} g`;
+      document.getElementById('macroCarbs').textContent = `${Math.round((tdee * 0.40) / 4)} g`;
+      document.getElementById('macroFats').textContent = `${Math.round((tdee * 0.30) / 9)} g`;
+
+      const waterGoal = Math.round((kg * 35) + (exMin * 12));
+      document.getElementById('calcWaterGoal').textContent = waterGoal.toLocaleString();
+    }
+
+    function applyWaterGoal() {
+      const val = parseInt(document.getElementById('calcWaterGoal').textContent.replace(/,/g, ''), 10) || 2500;
+      state.waterGoal = val;
+      saveState();
+      renderTracker();
+      showToast(`Water goal updated to ${val} ml!`, 'success');
+    }
+
+    // ---------- WELLNESS TRACKER ----------
+    function renderTracker() {
+      const pct = Math.min(100, Math.round((state.waterMl / Math.max(1, state.waterGoal)) * 100));
+      document.getElementById('waterGoalText').textContent = state.waterGoal;
+      document.getElementById('waterPercent').textContent = `${pct}%`;
+      document.getElementById('waterBar').style.width = `${pct}%`;
+      document.getElementById('waterAmountLabel').textContent = `${state.waterMl} / ${state.waterGoal} ml`;
+
+      const done = HABIT_ITEMS.filter(h => state.habits && state.habits[h.id]).length;
+      document.getElementById('habitProgressText').textContent = `${done} / ${HABIT_ITEMS.length}`;
+      document.getElementById('habitStreakText').textContent = state.streak || 0;
+      document.getElementById('habitBar').style.width = `${Math.round((done / HABIT_ITEMS.length) * 100)}%`;
+
+      document.getElementById('habitList').innerHTML = HABIT_ITEMS.map(h => `
+        <label class="flex items-center gap-3 p-3 rounded-xl bg-slate-100/80 dark:bg-slate-900/70 cursor-pointer">
+          <input type="checkbox" ${state.habits && state.habits[h.id] ? 'checked' : ''} onchange="toggleHabit('${h.id}')" class="w-4 h-4 accent-emerald-500"/>
+          <span class="text-sm font-medium ${state.habits && state.habits[h.id] ? 'line-through text-slate-400' : ''}">${h.label}</span>
+        </label>
+      `).join('');
+    }
+
+    function addWater(ml) {
+      state.waterMl = Math.max(0, state.waterMl + ml);
+      saveState();
+      renderTracker();
+      if (ml > 0 && state.waterMl >= state.waterGoal) showToast('Daily hydration goal achieved! 🎉', 'success');
+    }
+    function resetWater() { state.waterMl = 0; saveState(); renderTracker(); }
+    function toggleHabit(id) {
+      if (!state.habits) state.habits = {};
+      state.habits[id] = !state.habits[id];
+      const done = HABIT_ITEMS.filter(h => state.habits[h.id]).length;
+      if (done === HABIT_ITEMS.length) {
+        state.streak = (state.streak || 0) + 1;
+        showToast('All daily habits complete! Streak +1 🔥', 'success');
+      }
+      saveState();
+      renderTracker();
+    }
+    function selectMood(mood, advice) {
+      const box = document.getElementById('moodAdvice');
+      box.classList.remove('hidden');
+      box.innerHTML = `<strong>${mood}:</strong> ${advice}`;
+    }
+
+    // ---------- 4-7-8 BREATHING ----------
+    let breathTimer = null;
+    function startBreathing() {
+      stopBreathing();
+      const phases = [
+        { name: 'Inhale', sec: 4, scale: 'scale(1.45)', freq: 440 },
+        { name: 'Hold', sec: 7, scale: 'scale(1.45)', freq: 520 },
+        { name: 'Exhale', sec: 8, scale: 'scale(0.95)', freq: 330 },
+      ];
+      let pi = 0, rem = phases[0].sec;
+      const tick = () => {
+        const p = phases[pi];
+        document.getElementById('breathPhase').textContent = p.name;
+        document.getElementById('breathCount').textContent = rem;
+        document.getElementById('breathCircle').style.transform = p.scale;
+        if (rem === p.sec && document.getElementById('breathAudio').checked) playBeep(p.freq, 0.15);
+        rem--;
+        if (rem < 0) { pi = (pi + 1) % phases.length; rem = phases[pi].sec; }
+      };
+      tick();
+      breathTimer = setInterval(tick, 1000);
+    }
+    function stopBreathing() {
+      if (breathTimer) clearInterval(breathTimer);
+      breathTimer = null;
+      document.getElementById('breathPhase').textContent = 'Ready';
+      document.getElementById('breathCount').textContent = '--';
+      document.getElementById('breathCircle').style.transform = 'scale(1)';
+    }
+
+    // ---------- HIIT TIMER ----------
+    let hiitInterval = null, hiitRem = 30, hiitRound = 0, hiitWorking = true, hiitPaused = false;
+    function startHiit() {
+      if (hiitInterval && !hiitPaused) return;
+      if (!hiitPaused) {
+        hiitRound = 1;
+        hiitWorking = true;
+        hiitRem = parseInt(document.getElementById('hiitWork').value, 10) || 30;
+      }
+      hiitPaused = false;
+      const totalRounds = parseInt(document.getElementById('hiitRounds').value, 10) || 4;
+      const update = () => {
+        const m = Math.floor(hiitRem / 60), s = hiitRem % 60;
+        document.getElementById('hiitDisplay').textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        document.getElementById('hiitPhase').textContent = hiitWorking ? 'WORK' : 'REST';
+        document.getElementById('hiitRoundText').textContent = `Round ${hiitRound} / ${totalRounds}`;
+      };
+      update();
+      hiitInterval = setInterval(() => {
+        hiitRem--;
+        if (hiitRem < 0) {
+          if (document.getElementById('hiitAudio').checked) playBeep(hiitWorking ? 440 : 880, 0.25);
+          if (hiitWorking) {
+            hiitWorking = false;
+            hiitRem = parseInt(document.getElementById('hiitRest').value, 10) || 15;
+          } else {
+            hiitRound++;
+            if (hiitRound > totalRounds) {
+              clearInterval(hiitInterval); hiitInterval = null;
+              document.getElementById('hiitPhase').textContent = 'DONE!';
+              showToast('HIIT Workout Complete! 💪', 'success');
+              return;
+            }
+            hiitWorking = true;
+            hiitRem = parseInt(document.getElementById('hiitWork').value, 10) || 30;
+          }
+        }
+        update();
+      }, 1000);
+    }
+    function pauseHiit() { if (hiitInterval) { clearInterval(hiitInterval); hiitInterval = null; hiitPaused = true; } }
+    function resetHiit() {
+      pauseHiit(); hiitPaused = false; hiitRound = 0; hiitWorking = true;
+      const w = parseInt(document.getElementById('hiitWork').value, 10) || 30;
+      const total = parseInt(document.getElementById('hiitRounds').value, 10) || 4;
+      document.getElementById('hiitPhase').textContent = 'READY';
+      document.getElementById('hiitDisplay').textContent = `00:${String(w).padStart(2, '0')}`;
+      document.getElementById('hiitRoundText').textContent = `Round 0 / ${total}`;
+    }
+
+    // ---------- HEALTH & FITNESS QUIZ ----------
+    const QUIZ_QUESTIONS = [
+      { q: 'What is the normal resting blood oxygen level (SpO2) for a healthy adult?', opts: ['82% – 88%', '95% – 100%', '70% – 79%', '89% – 92%'], a: 1, exp: 'A normal SpO2 reading is typically between 95% and 100%. Below 94% warrants medical evaluation.' },
+      { q: 'How long should children and adults brush their teeth each time?', opts: ['30 seconds', '1 minute', '2 full minutes', '5 minutes'], a: 2, exp: 'Dentists recommend brushing twice daily for 2 full minutes to remove plaque thoroughly.' },
+      { q: 'Which BMI range is classified as "Normal Weight" by the WHO for adults?', opts: ['18.5 – 24.9', '15.0 – 18.4', '25.0 – 29.9', '30.0 – 34.9'], a: 0, exp: 'A healthy adult BMI falls between 18.5 and 24.9 kg/m².' },
+      { q: 'What does the 20-20-20 eye rest rule stand for?', opts: ['20 blinks every 20 mins', 'Look 20 ft away for 20 sec every 20 mins', '20 mins outdoor walk every 2 hrs', 'Close eyes for 20 mins'], a: 1, exp: 'Every 20 minutes of screen time, look at an object 20 feet away for 20 seconds to reduce eye strain.' },
+      { q: 'Which emergency number in India connects to Police, Fire, and Ambulance?', opts: ['112', '100 only', '198', '144'], a: 0, exp: '112 is India’s unified national emergency helpline (and 108 is dedicated to Ambulance services).' }
+    ];
+    let quizIdx = 0, quizScore = 0;
+
+    function renderQuiz() {
+      const box = document.getElementById('quizContainer');
+      if (!box) return;
+      if (quizIdx >= QUIZ_QUESTIONS.length) {
+        if (quizScore > (state.quizBest || 0)) { state.quizBest = quizScore; saveState(); }
+        box.innerHTML = `<div class="text-center space-y-4">
+          <div class="text-5xl">🏆</div>
+          <h3 class="text-2xl font-extrabold">Quiz Complete!</h3>
+          <p class="text-lg font-bold text-emerald-500">You scored ${quizScore} / ${QUIZ_QUESTIONS.length}</p>
+          <button onclick="resetQuiz()" class="px-6 py-3 rounded-2xl bg-emerald-500 text-slate-950 font-extrabold text-sm">Play Again</button>
+        </div>`;
+        return;
+      }
+      const item = QUIZ_QUESTIONS[quizIdx];
+      box.innerHTML = `<div class="space-y-4">
+        <div class="text-xs font-bold uppercase text-cyan-500">Question ${quizIdx + 1} of ${QUIZ_QUESTIONS.length}</div>
+        <h3 class="text-lg sm:text-xl font-extrabold">${item.q}</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          ${item.opts.map((opt, i) => `<button onclick="answerQuiz(${i})" class="p-3.5 rounded-2xl bg-slate-100 dark:bg-slate-900 hover:border-emerald-400 border border-transparent text-left text-sm font-semibold transition">${opt}</button>`).join('')}
+        </div>
+        <div id="quizFeedback" class="hidden rounded-2xl p-4 text-sm"></div>
+      </div>`;
+    }
+
+    function answerQuiz(i) {
+      const item = QUIZ_QUESTIONS[quizIdx];
+      const ok = i === item.a;
+      if (ok) quizScore++;
+      const fb = document.getElementById('quizFeedback');
+      fb.className = `rounded-2xl p-4 text-sm ${ok ? 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-200' : 'bg-rose-500/20 text-rose-800 dark:text-rose-200'}`;
+      fb.innerHTML = `<strong>${ok ? 'Correct!' : 'Not quite.'}</strong> ${item.exp} <button onclick="quizIdx++; renderQuiz();" class="ml-3 px-3 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold">Next →</button>`;
+    }
+
+    function resetQuiz() { quizIdx = 0; quizScore = 0; renderQuiz(); }
+
+    // ---------- INIT ----------
+    window.addEventListener('DOMContentLoaded', () => {
+      if (state.appTheme) setAppTheme(state.appTheme);
+      renderWelcome();
+      switchTab('dashboard');
+      computeAllCalculators();
+      renderTracker();
+      renderChildCare();
+      initChatbot();
+      renderSosHub();
+      renderQuiz();
+      updateDashboard();
+    });
+  </script>
+</body>
+</html>
